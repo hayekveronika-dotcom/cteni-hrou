@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Abeceda a čtení hrou 🌟</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-bg-from: #FFF9F0;
+      --color-bg-to: #E8F5FF;
+      --color-primary: #FF6B6B;
+      --color-secondary: #4ECDC4;
+      --color-accent: #FFE66D;
+      --color-success: #56C596;
+      --color-hint: #FF9F43;
+      --color-card: #FFFFFF;
+      --color-text: #444;
+      --radius-btn: 18px;
+      --radius-card: 28px;
+    }
+
+    body {
+      font-family: 'Nunito', 'Segoe UI', Rounded, sans-serif;
+      background: linear-gradient(160deg, #FFF9F0 0%, #E8F5FF 50%, #FFF0FA 100%);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: var(--color-text);
+      overflow-x: hidden;
+    }
+
+    /* ── Header ── */
+    .app-header {
+      text-align: center;
+      margin-bottom: 14px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .app-title {
+      font-size: clamp(16px, 4vw, 22px);
+      font-weight: 900;
+      color: var(--color-primary);
+      letter-spacing: -0.5px;
+    }
+
+    .progress-wrap {
+      margin-top: 8px;
+    }
+
+    .progress-track {
+      width: 180px;
+      height: 10px;
+      background: #E0E0E0;
+      border-radius: 10px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+      border-radius: 10px;
+      transition: width 0.5s ease;
+    }
+
+    .progress-label {
+      font-size: 13px;
+      color: #999;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    /* ── Game Card ── */
+    .game-card {
+      background: var(--color-card);
+      border-radius: var(--radius-card);
+      padding: 28px 22px 22px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.10);
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+
+    /* ── Emoji ── */
+    .word-emoji {
+      font-size: clamp(90px, 22vw, 140px);
+      line-height: 1.05;
+      display: block;
+      margin-bottom: 10px;
+      transition: transform 0.3s ease;
+      user-select: none;
+    }
+
+    .word-emoji.bounce {
+      animation: emojiBounce 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes emojiBounce {
+      0%   { transform: scale(1); }
+      30%  { transform: scale(1.22) rotate(-6deg); }
+      60%  { transform: scale(1.18) rotate(4deg); }
+      100% { transform: scale(1.10); }
+    }
+
+    /* ── Instruction ── */
+    .instruction {
+      font-size: clamp(14px, 3.5vw, 17px);
+      color: #AAA;
+      font-weight: 700;
+      min-height: 22px;
+      margin-bottom: 18px;
+      transition: color 0.3s;
+    }
+
+    /* ── Letters ── */
+    .letters-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .letter-btn {
+      width: clamp(72px, 16vw, 88px);
+      height: clamp(72px, 16vw, 88px);
+      border-radius: var(--radius-btn);
+      border: 3px solid #DDD;
+      background: #F7F7F7;
+      font-family: inherit;
+      font-size: clamp(26px, 6.5vw, 36px);
+      font-weight: 900;
+      color: #666;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* State: vowel (default) — blue */
+    .letter-btn.is-vowel {
+      background: linear-gradient(145deg, #E8F4FF, #D4ECFF);
+      border-color: #7BB8F0;
+      color: #1a7abf;
+    }
+
+    /* State: consonant (default) — red */
+    .letter-btn.is-consonant {
+      background: linear-gradient(145deg, #FFF0F0, #FFE2E2);
+      border-color: #F0A0A0;
+      color: #c0392b;
+    }
+
+    /* State: upcoming next letter to click — zachová barvu samohlásky/souhlásky */
+    .letter-btn.is-next {
+      transform: scale(1.10);
+      animation: glow 1.8s ease-in-out infinite;
+    }
+
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 5px 18px rgba(0,0,0,0.18); transform: scale(1.10); }
+      50%       { box-shadow: 0 8px 26px rgba(0,0,0,0.10); transform: scale(1.12); }
+    }
+
+    /* State: correctly clicked */
+    .letter-btn.is-done {
+      background: linear-gradient(145deg, #4ECDC4, #38B2AA);
+      border-color: #38B2AA;
+      color: white;
+      transform: scale(1.06);
+      box-shadow: 0 5px 14px rgba(78,205,196,0.45);
+      animation: none;
+    }
+
+    /* State: wrong tap on this button */
+    .letter-btn.is-wrong {
+      animation: wrongShake 0.35s ease;
+      background: #FFF0F0;
+      border-color: #FFB3B3;
+    }
+
+    /* State: hint pulse on correct button */
+    .letter-btn.is-hint {
+      border-color: var(--color-hint);
+      box-shadow: 0 0 0 6px rgba(255,159,67,0.35);
+      animation: hintPulse 0.5s ease;
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20%       { transform: translateX(-6px); }
+      60%       { transform: translateX(6px); }
+    }
+
+    @keyframes hintPulse {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    /* ── Completed word ── */
+    .completed-word {
+      font-size: clamp(30px, 9vw, 52px);
+      font-weight: 900;
+      color: var(--color-primary);
+      letter-spacing: 5px;
+      min-height: 60px;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.175,0.885,0.32,1.275);
+      margin-bottom: 8px;
+    }
+
+    .completed-word.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* ── Feedback ── */
+    .feedback {
+      font-size: clamp(17px, 4.5vw, 22px);
+      font-weight: 800;
+      color: var(--color-success);
+      min-height: 30px;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      margin-bottom: 14px;
+    }
+
+    .feedback.show { opacity: 1; }
+
+    /* ── Next button ── */
+    .btn-next {
+      display: none;
+      background: linear-gradient(135deg, var(--color-primary), #FF8E53);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 38px;
+      font-family: inherit;
+      font-size: clamp(16px, 3.5vw, 19px);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 16px rgba(255,107,107,0.45);
+      transition: transform 0.15s, box-shadow 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn-next.show {
+      display: inline-block;
+      animation: slideUp 0.4s ease forwards;
+    }
+
+    .btn-next:active { transform: scale(0.95); box-shadow: 0 2px 8px rgba(255,107,107,0.3); }
+
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to   { transform: translateY(0);   opacity: 1; }
+    }
+
+    /* ── All done screen ── */
+    .screen-done {
+      display: none;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .screen-done.show { display: block; }
+
+    .done-emoji { font-size: 90px; display: block; margin-bottom: 12px; }
+
+    .done-title {
+      font-size: clamp(20px, 5vw, 28px);
+      font-weight: 900;
+      color: var(--color-primary);
+      margin-bottom: 8px;
+    }
+
+    .done-sub {
+      font-size: 15px;
+      color: #AAA;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    .btn-restart {
+      background: linear-gradient(135deg, var(--color-secondary), #38B2AA);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 38px;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 16px rgba(78,205,196,0.45);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn-restart:active { transform: scale(0.95); }
+
+    /* ── Confetti overlay ── */
+    #confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -40px;
+      font-size: 24px;
+      animation: confettiFall linear forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes confettiFall {
+      0%   { transform: translateY(0) rotate(0deg);    opacity: 1; }
+      80%  { opacity: 1; }
+      100% { transform: translateY(110vh) rotate(540deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="app-title">🌟 Abeceda a čtení hrou</div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel"></div>
+    </div>
+  </header>
+
+  <!-- Main game card -->
+  <main class="game-card" id="gameCard">
+    <span class="word-emoji" id="wordEmoji" aria-hidden="true"></span>
+    <p class="instruction" id="instruction">Klikni na první písmenko!</p>
+    <div class="letters-row" id="lettersRow" role="group" aria-label="Písmena slova"></div>
+    <div class="completed-word" id="completedWord" aria-live="polite"></div>
+    <div class="feedback"     id="feedback"       aria-live="polite"></div>
+    <button class="btn-next"  id="btnNext" onclick="nextWord()">Další slovo →</button>
+  </main>
+
+  <!-- All done screen (hidden until needed) -->
+  <div class="screen-done game-card" id="screenDone" aria-live="polite">
+    <span class="done-emoji">🏆</span>
+    <p class="done-title">Výborně! Všechna slova přečtena!</p>
+    <p class="done-sub">Ty jsi opravdový čtenář!</p>
+    <button class="btn-restart" onclick="restartGame()">🔄 Začít znovu</button>
+  </div>
+
+  <!-- Confetti container -->
+  <div id="confetti" aria-hidden="true"></div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   DATA
+   ═══════════════════════════════════════════════ */
+const WORDS = [
+  // ── 3 písmena ──
+  { word: 'PES',  letters: ['P','E','S'],        emoji: '🐕',  spokenWord: 'pes'  },
+  { word: 'DŮM',  letters: ['D','Ů','M'],        emoji: '🏠',  spokenWord: 'dům'  },
+  { word: 'OKO',  letters: ['O','K','O'],         emoji: '👁️', spokenWord: 'oko'  },
+  { word: 'NOS',  letters: ['N','O','S'],         emoji: '👃',  spokenWord: 'nos'  },
+  { word: 'MYŠ',  letters: ['M','Y','Š'],         emoji: '🐭',  spokenWord: 'myš'  },
+  { word: 'ZUB',  letters: ['Z','U','B'],         emoji: '🦷',  spokenWord: 'zub'  },
+  { word: 'MED',  letters: ['M','E','D'],         emoji: '🍯',  spokenWord: 'med'  },
+  { word: 'NOC',  letters: ['N','O','C'],         emoji: '🌃',  spokenWord: 'noc'  },
+  { word: 'LES',  letters: ['L','E','S'],         emoji: '🌲',  spokenWord: 'les'  },
+  { word: 'RAK',  letters: ['R','A','K'],         emoji: '🦞',  spokenWord: 'rak'  },
+  { word: 'UCHO', letters: ['U','CH','O'],        emoji: '👂',  spokenWord: 'ucho' },
+  // ── 4 písmena ──
+  { word: 'AUTO', letters: ['A','U','T','O'],     emoji: '🚗',  spokenWord: 'auto' },
+  { word: 'RYBA', letters: ['R','Y','B','A'],     emoji: '🐟',  spokenWord: 'ryba' },
+  { word: 'VLAK', letters: ['V','L','A','K'],     emoji: '🚂',  spokenWord: 'vlak' },
+  { word: 'SLON', letters: ['S','L','O','N'],     emoji: '🐘',  spokenWord: 'slon' },
+  { word: 'MÁMA', letters: ['M','Á','M','A'],     emoji: '👩',  spokenWord: 'máma' },
+  { word: 'TÁTA', letters: ['T','Á','T','A'],     emoji: '👨',  spokenWord: 'táta' },
+  { word: 'VODA', letters: ['V','O','D','A'],     emoji: '💧',  spokenWord: 'voda' },
+  { word: 'DORT', letters: ['D','O','R','T'],     emoji: '🎂',  spokenWord: 'dort' },
+  { word: 'BOTA', letters: ['B','O','T','A'],     emoji: '👟',  spokenWord: 'bota' },
+  { word: 'RUKA', letters: ['R','U','K','A'],     emoji: '✋',  spokenWord: 'ruka' },
+  { word: 'KOLO', letters: ['K','O','L','O'],     emoji: '🚲',  spokenWord: 'kolo' },
+  { word: 'PTÁK', letters: ['P','T','Á','K'],     emoji: '🐦',  spokenWord: 'pták' },
+  // ── 5 písmen ──
+  { word: 'KOČKA', letters: ['K','O','Č','K','A'], emoji: '🐱', spokenWord: 'kočka' },
+  { word: 'STROM', letters: ['S','T','R','O','M'], emoji: '🌳', spokenWord: 'strom' },
+];
+
+/* Phonetic map: letter → what TTS speaks (short sound)
+   For Czech TTS (cs-CZ) individual vowels work fine;
+   consonants are spoken as their short phoneme. */
+const PHONEME = {
+  'A':'a','Á':'á','B':'b','C':'c','Č':'č',
+  'D':'d','Ď':'ď','E':'e','É':'é','Ě':'e',
+  'F':'f','G':'g','H':'h','CH':'ch','I':'i',
+  'Í':'í','J':'j','K':'k','L':'l','M':'m',
+  'N':'n','Ň':'ň','O':'o','Ó':'ó','P':'p',
+  'R':'r','Ř':'ř','S':'s','Š':'š','T':'t',
+  'Ť':'ť','U':'u','Ú':'ú','Ů':'ú','V':'v',
+  'X':'x','Y':'y','Ý':'í','Z':'z','Ž':'ž',
+};
+
+/* Positive feedback messages */
+const PRAISE = [
+  '⭐ Výborně!',
+  '🌟 Skvěle!',
+  '🎉 Báječně!',
+  '✨ Super!',
+  '🏆 Perfektní!',
+];
+
+/* ═══════════════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════════════ */
+const VOWELS = new Set(['A','Á','E','É','Ě','I','Í','O','Ó','U','Ú','Ů','Y','Ý']);
+
+let wordOrder        = [];   // shuffled indices into WORDS
+let currentIndex     = 0;    // which word we're on (into wordOrder)
+let currentLetter    = 0;    // which letter within the word
+let hintTimer        = null;
+let autoAdvanceTimer = null;
+
+/* ═══════════════════════════════════════════════
+   INIT / PERSISTENCE
+   ═══════════════════════════════════════════════ */
+function init() {
+  const saved = loadState();
+  if (saved.wordOrder && saved.wordOrder.length === WORDS.length) {
+    wordOrder    = saved.wordOrder;
+    currentIndex = (saved.currentIndex >= 0 && saved.currentIndex < WORDS.length)
+                   ? saved.currentIndex : 0;
+  } else {
+    wordOrder    = WORDS.map((_,i) => i);   // pevné pořadí: od nejkratších po nejdelší
+    currentIndex = 0;
+  }
+  currentLetter = 0;
+  renderWord();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('cteniHrou_v1', JSON.stringify({ wordOrder, currentIndex }));
+  } catch (_) {}
+}
+
+function loadState() {
+  try {
+    return JSON.parse(localStorage.getItem('cteniHrou_v1') || '{}');
+  } catch (_) { return {}; }
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER
+   ═══════════════════════════════════════════════ */
+function renderWord() {
+  const data = WORDS[wordOrder[currentIndex]];
+  currentLetter = 0;
+
+  // Show game card, hide done screen
+  document.getElementById('gameCard').style.display   = '';
+  document.getElementById('screenDone').classList.remove('show');
+
+  // Reset UI pieces
+  el('wordEmoji').textContent = data.emoji;
+  el('wordEmoji').classList.remove('bounce');
+  el('instruction').textContent = 'Klikni na první písmenko!';
+  el('completedWord').textContent = '';
+  el('completedWord').classList.remove('show');
+  el('feedback').textContent = '';
+  el('feedback').classList.remove('show');
+  el('btnNext').classList.remove('show');
+  clearTimeout(autoAdvanceTimer);
+
+  // Build letter buttons
+  const row = el('lettersRow');
+  row.innerHTML = '';
+  data.letters.forEach((letter, idx) => {
+    const btn = document.createElement('button');
+    const typeClass  = VOWELS.has(letter) ? 'is-vowel' : 'is-consonant';
+    btn.className    = `letter-btn ${typeClass}` + (idx === 0 ? ' is-next' : '');
+    btn.textContent  = letter;
+    btn.dataset.idx  = idx;
+    btn.setAttribute('aria-label', `Písmeno ${letter}`);
+    btn.addEventListener('click', () => handleClick(idx));
+    btn.addEventListener('touchend', e => { e.preventDefault(); handleClick(idx); });
+    row.appendChild(btn);
+  });
+
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = WORDS.length;
+  const done  = currentIndex;
+  el('progressFill').style.width = `${(done / total) * 100}%`;
+  el('progressLabel').textContent = `Slovo ${done + 1} z ${total}`;
+}
+
+/* ═══════════════════════════════════════════════
+   INTERACTION
+   ═══════════════════════════════════════════════ */
+function handleClick(idx) {
+  const data = WORDS[wordOrder[currentIndex]];
+
+  if (idx === currentLetter) {
+    // ✓ Correct letter
+    speakLetter(data.letters[idx]);
+    markDone(idx);
+    currentLetter++;
+
+    if (currentLetter >= data.letters.length) {
+      // Word complete!
+      setTimeout(() => completeWord(data), 300);
+    } else {
+      markNext(currentLetter);
+      el('instruction').textContent = 'Skvěle! Pokračuj dál…';
+    }
+  } else {
+    // ✗ Wrong letter — gentle hint, no penalty
+    showHint(idx);
+  }
+}
+
+function markDone(idx) {
+  const btn = getBtn(idx);
+  btn.classList.remove('is-next', 'is-hint', 'is-wrong');
+  btn.classList.add('is-done');
+}
+
+function markNext(idx) {
+  const btn = getBtn(idx);
+  if (btn) btn.classList.add('is-next');
+}
+
+function showHint(wrongIdx) {
+  // Flash the wrong button
+  const wrongBtn = getBtn(wrongIdx);
+  if (wrongBtn) {
+    wrongBtn.classList.add('is-wrong');
+    setTimeout(() => wrongBtn.classList.remove('is-wrong'), 450);
+  }
+
+  // Pulse the correct button
+  clearTimeout(hintTimer);
+  const correctBtn = getBtn(currentLetter);
+  if (correctBtn) {
+    correctBtn.classList.add('is-hint');
+    hintTimer = setTimeout(() => {
+      correctBtn.classList.remove('is-hint');
+      correctBtn.classList.add('is-next');
+    }, 600);
+  }
+
+  el('instruction').textContent = 'Zkus toto písmenko! 👆';
+}
+
+function completeWord(data) {
+  // Animate emoji
+  const emojiEl = el('wordEmoji');
+  emojiEl.classList.remove('bounce');
+  void emojiEl.offsetWidth;           // force reflow
+  emojiEl.classList.add('bounce');
+
+  // Show full word
+  el('completedWord').textContent = data.word;
+  el('completedWord').classList.add('show');
+
+  // Praise message
+  const msg = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+  el('feedback').textContent = msg;
+  el('feedback').classList.add('show');
+
+  // Instruction
+  el('instruction').textContent = `To je ${data.word}! 🎉`;
+
+  // Speak whole word — 1 350 ms delay (original 350 ms + 1 000 ms extra)
+  setTimeout(() => {
+    speakWord(data.spokenWord).then(() => {
+      // Auto-advance 2 s after speech finishes
+      autoAdvanceTimer = setTimeout(nextWord, 2000);
+    });
+  }, 1350);
+
+  // Confetti
+  fireConfetti();
+
+  // Show Next button so user can skip auto-advance
+  setTimeout(() => {
+    el('btnNext').classList.add('show');
+    saveState();
+  }, 1400);
+}
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════════════ */
+function nextWord() {
+  clearTimeout(autoAdvanceTimer);
+  currentIndex++;
+  saveState();
+  if (currentIndex >= WORDS.length) {
+    showDoneScreen();
+  } else {
+    renderWord();
+  }
+}
+
+function showDoneScreen() {
+  el('gameCard').style.display = 'none';
+  el('screenDone').classList.add('show');
+  setTimeout(() => speakWord('Výborně! Přečetl jsi všechna slova! Ty jsi opravdový čtenář!'), 400);
+  fireConfetti(20);
+}
+
+function restartGame() {
+  wordOrder    = WORDS.map((_,i) => i);
+  currentIndex = 0;
+  currentLetter = 0;
+  saveState();
+  renderWord();
+}
+
+/* ═══════════════════════════════════════════════
+   SPEECH  (Web Speech API, cs-CZ)
+   ═══════════════════════════════════════════════ */
+
+/* Letters that have an audio file in pismena/ */
+const AUDIO_FILES = new Set([
+  'A','Á','B','C','CH','D','E','F','G','H','I','Í',
+  'J','K','L','M','N','O','P','Q','R','Ř','S','Š',
+  'T','U','Ú','Ů','V','X','Y','Z','Ž',
+]);
+
+function speakLetter(letter) {
+  if (AUDIO_FILES.has(letter)) {
+    const audio = new Audio('pismena/' + encodeURIComponent(letter) + '.m4a');
+    audio.play().catch(() => {
+      // fallback to TTS if file fails to load/play
+      speak(PHONEME[letter] ?? letter.toLowerCase(), 0.75, 1.15);
+    });
+  } else {
+    speak(PHONEME[letter] ?? letter.toLowerCase(), 0.75, 1.15);
+  }
+}
+
+function speakWord(text) {
+  return new Promise(resolve => {
+    if (!window.speechSynthesis) { setTimeout(resolve, 800); return; }
+    window.speechSynthesis.cancel();
+    const utt  = new SpeechSynthesisUtterance(text);
+    utt.lang   = 'cs-CZ';
+    utt.rate   = 0.82;
+    utt.pitch  = 1.1;
+    utt.volume = 1;
+    // Fallback: resolve after estimated duration in case onend doesn't fire
+    const fallback = setTimeout(resolve, text.length * 180 + 1200);
+    utt.onend  = () => { clearTimeout(fallback); resolve(); };
+    utt.onerror = () => { clearTimeout(fallback); resolve(); };
+    window.speechSynthesis.speak(utt);
+  });
+}
+
+function speak(text, rate = 0.85, pitch = 1.1) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utt  = new SpeechSynthesisUtterance(text);
+  utt.lang   = 'cs-CZ';
+  utt.rate   = rate;
+  utt.pitch  = pitch;
+  utt.volume = 1;
+  window.speechSynthesis.speak(utt);
+}
+
+/* ═══════════════════════════════════════════════
+   CONFETTI
+   ═══════════════════════════════════════════════ */
+const CONFETTI_ICONS = ['⭐','🌟','✨','💫','🎉','🌈','🎊','💛','💙'];
+
+function fireConfetti(count = 14) {
+  const container = el('confetti');
+  container.innerHTML = '';
+
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.textContent = CONFETTI_ICONS[Math.floor(Math.random() * CONFETTI_ICONS.length)];
+    piece.style.left            = `${Math.random() * 100}%`;
+    piece.style.fontSize        = `${18 + Math.random() * 22}px`;
+    piece.style.animationDuration = `${1.2 + Math.random() * 1.2}s`;
+    piece.style.animationDelay  = `${Math.random() * 0.6}s`;
+    container.appendChild(piece);
+    setTimeout(() => piece.remove(), 3000);
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════════════════ */
+function el(id) { return document.getElementById(id); }
+function getBtn(idx) { return el('lettersRow').querySelector(`[data-idx="${idx}"]`); }
+
+/* Ensure TTS voices are ready */
+if (window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
+/* ── Start ── */
+init();
+</script>
+</body>
+</html>
