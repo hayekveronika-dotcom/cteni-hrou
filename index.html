@@ -715,7 +715,6 @@ function showHome() {
 }
 
 function startLevel(level) {
-  unlockAudio();   // klik = user gesture → odemkne AudioContext
   const saved = loadState();
   wordOrder    = (saved.wordOrder && saved.wordOrder.length === WORDS.length)
                  ? saved.wordOrder : WORDS.map((_,i) => i);
@@ -969,7 +968,6 @@ let touchGhost   = null;
 function handleTouchStart(e, idx) {
   if (l2PoolUsed[idx]) return;
   e.preventDefault();
-  unlockAudio();   // odemkne AudioContext pro spolehlivé přehrávání M4A na iOS
   touchDragIdx = idx;
   l2SelIdx     = idx;
 
@@ -1140,59 +1138,11 @@ const AUDIO_FILES = new Set([
   'T','U','Ú','Ů','V','X','Y','Z','Ž',
 ]);
 
-/* ── Web Audio API: spolehlivé přehrávání M4A na mobilech ── */
-let _audioCtx   = null;
-const _audioCache = {};   // letter → AudioBuffer (cache dekódovaných souborů)
-
-function getAudioCtx() {
-  if (!_audioCtx) {
-    _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  return _audioCtx;
-}
-
-/* Odemkne AudioContext při prvním uživatelském gestu (iOS vyžaduje) */
-function unlockAudio() {
-  const ctx = getAudioCtx();
-  if (ctx.state === 'suspended') ctx.resume();
-}
-
-/* Načte a přehraje M4A přes AudioContext (funguje i na iOS po unlockAudio) */
-async function playM4A(letter) {
-  try {
-    const ctx = getAudioCtx();
-    if (ctx.state === 'suspended') await ctx.resume();
-
-    // Použij cache pokud je buffer již dekódovaný
-    if (!_audioCache[letter]) {
-      const url  = 'pismena/' + encodeURIComponent(letter) + '.m4a';
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error('fetch failed');
-      const raw  = await resp.arrayBuffer();
-      // Callback API zabalené do Promise — funguje i na starším iOS Safari
-      // kde decodeAudioData nevrací Promise, ale jen void
-      _audioCache[letter] = await new Promise((resolve, reject) =>
-        ctx.decodeAudioData(raw, resolve, reject)
-      );
-    }
-
-    if (!_audioCache[letter]) throw new Error('empty buffer');
-
-    const src = ctx.createBufferSource();
-    src.buffer = _audioCache[letter];
-    src.connect(ctx.destination);
-    src.start(0);
-    return true;
-  } catch {
-    return false;   // spustí TTS fallback
-  }
-}
-
 function speakLetter(letter) {
   if (AUDIO_FILES.has(letter)) {
-    playM4A(letter).then(ok => {
-      if (!ok) speak(PHONEME[letter] ?? letter.toLowerCase(), 0.75, 1.15);
-    }).catch(() => {
+    const audio = new Audio('pismena/' + encodeURIComponent(letter) + '.m4a');
+    audio.play().catch(() => {
+      // fallback to TTS if file fails to load/play
       speak(PHONEME[letter] ?? letter.toLowerCase(), 0.75, 1.15);
     });
   } else {
