@@ -444,6 +444,100 @@
       font-weight: 700;
     }
 
+    /* ── Home screen ── */
+    .screen-home {
+      display: none;
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+
+    .screen-home.show { display: block; }
+
+    .home-title {
+      font-size: clamp(22px, 5.5vw, 30px);
+      font-weight: 900;
+      color: var(--color-primary);
+      margin-bottom: 8px;
+    }
+
+    .home-sub {
+      font-size: 15px;
+      color: #AAA;
+      font-weight: 700;
+      margin-bottom: 36px;
+    }
+
+    .home-levels {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .btn-level {
+      width: 100%;
+      max-width: 320px;
+      padding: 20px 24px;
+      border: none;
+      border-radius: var(--radius-card);
+      font-family: inherit;
+      font-size: clamp(18px, 4.5vw, 22px);
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+    }
+
+    .btn-level:active { transform: scale(0.97); }
+
+    .btn-level-1 {
+      background: linear-gradient(135deg, #FFB3B3, #FF6B6B);
+      color: white;
+    }
+
+    .btn-level-2 {
+      background: linear-gradient(135deg, #81E6D9, #4ECDC4);
+      color: white;
+    }
+
+    .btn-level-icon { font-size: 34px; }
+
+    .btn-level-text { text-align: left; line-height: 1.2; }
+    .btn-level-text small { display: block; font-size: 13px; font-weight: 700; opacity: 0.85; margin-top: 2px; }
+
+    /* ── Close button ── */
+    .btn-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 38px;
+      height: 38px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.07);
+      color: #999;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+      line-height: 1;
+    }
+
+    .btn-close:hover { background: rgba(0,0,0,0.13); color: #666; }
+
+    .game-card { position: relative; }
+
     /* ── Confetti overlay ── */
     #confetti {
       position: fixed;
@@ -472,14 +566,31 @@
 
   <header class="app-header">
     <div class="app-title">🌟 Abeceda a čtení hrou</div>
-    <div class="progress-wrap">
+    <div class="progress-wrap" id="progressWrap" style="visibility:hidden">
       <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
       <div class="progress-label" id="progressLabel"></div>
     </div>
   </header>
 
+  <!-- Home / level select screen -->
+  <div class="screen-home game-card show" id="screenHome">
+    <p class="home-title">Abeceda a čtení hrou</p>
+    <p class="home-sub">Vyber level</p>
+    <div class="home-levels">
+      <button class="btn-level btn-level-1" onclick="startLevel(1)">
+        <span class="btn-level-icon">📖</span>
+        <span class="btn-level-text">Level 1<small>Čti písmena v pořadí</small></span>
+      </button>
+      <button class="btn-level btn-level-2" onclick="startLevel(2)">
+        <span class="btn-level-icon">✏️</span>
+        <span class="btn-level-text">Level 2<small>Složi slovo sám</small></span>
+      </button>
+    </div>
+  </div>
+
   <!-- Main game card -->
-  <main class="game-card" id="gameCard">
+  <main class="game-card" id="gameCard" style="display:none">
+    <button class="btn-close" onclick="goHome()" aria-label="Zpět na výběr levelu">✕</button>
     <span class="word-emoji" id="wordEmoji" aria-hidden="true"></span>
     <p class="instruction" id="instruction">Klikni na první písmenko!</p>
     <div class="letters-row" id="lettersRow" role="group" aria-label="Písmena slova"></div>
@@ -590,19 +701,39 @@ let l2SelIdx  = null;  // currently selected pool letter index
    INIT / PERSISTENCE
    ═══════════════════════════════════════════════ */
 function init() {
+  // Vždy začínáme na home screen
+  showHome();
+}
+
+function showHome() {
+  clearTimeout(autoAdvanceTimer);
+  el('screenHome').classList.add('show');
+  el('gameCard').style.display      = 'none';
+  el('screenLevelUp').classList.remove('show');
+  el('screenDone').classList.remove('show');
+  el('progressWrap').style.visibility = 'hidden';
+}
+
+function startLevel(level) {
   const saved = loadState();
-  if (saved.wordOrder && saved.wordOrder.length === WORDS.length) {
-    wordOrder    = saved.wordOrder;
-    currentIndex = (saved.currentIndex >= 0 && saved.currentIndex < WORDS.length)
-                   ? saved.currentIndex : 0;
-    currentLevel = saved.currentLevel || 1;
-  } else {
-    wordOrder    = WORDS.map((_,i) => i);
-    currentIndex = 0;
-    currentLevel = 1;
-  }
+  wordOrder    = (saved.wordOrder && saved.wordOrder.length === WORDS.length)
+                 ? saved.wordOrder : WORDS.map((_,i) => i);
+  currentLevel = level;
+  currentIndex = (saved.currentLevel === level && saved.currentIndex > 0 && saved.currentIndex < WORDS.length)
+                 ? saved.currentIndex : 0;
   currentLetter = 0;
+
+  el('screenHome').classList.remove('show');
+  el('gameCard').style.display = '';
+  el('progressWrap').style.visibility = 'visible';
+  saveState();
   renderWord();
+}
+
+function goHome() {
+  clearTimeout(autoAdvanceTimer);
+  saveState();
+  showHome();
 }
 
 function saveState() {
@@ -992,10 +1123,8 @@ function restartGame() {
   currentIndex = 0;
   currentLevel = 1;
   currentLetter = 0;
-  el('screenDone').classList.remove('show');
-  el('screenLevelUp').classList.remove('show');
   saveState();
-  renderWord();
+  showHome();
 }
 
 /* ═══════════════════════════════════════════════
