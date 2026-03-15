@@ -1169,8 +1169,14 @@ async function playM4A(letter) {
       const resp = await fetch(url);
       if (!resp.ok) throw new Error('fetch failed');
       const raw  = await resp.arrayBuffer();
-      _audioCache[letter] = await ctx.decodeAudioData(raw);
+      // Callback API zabalené do Promise — funguje i na starším iOS Safari
+      // kde decodeAudioData nevrací Promise, ale jen void
+      _audioCache[letter] = await new Promise((resolve, reject) =>
+        ctx.decodeAudioData(raw, resolve, reject)
+      );
     }
+
+    if (!_audioCache[letter]) throw new Error('empty buffer');
 
     const src = ctx.createBufferSource();
     src.buffer = _audioCache[letter];
@@ -1186,6 +1192,8 @@ function speakLetter(letter) {
   if (AUDIO_FILES.has(letter)) {
     playM4A(letter).then(ok => {
       if (!ok) speak(PHONEME[letter] ?? letter.toLowerCase(), 0.75, 1.15);
+    }).catch(() => {
+      speak(PHONEME[letter] ?? letter.toLowerCase(), 0.75, 1.15);
     });
   } else {
     speak(PHONEME[letter] ?? letter.toLowerCase(), 0.75, 1.15);
