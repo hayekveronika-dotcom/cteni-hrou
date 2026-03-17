@@ -715,6 +715,7 @@ function showHome() {
 }
 
 function startLevel(level) {
+  preloadAudio();   // přednahraj M4A soubory hned při startu (user gesture = play povoleno)
   const saved = loadState();
   wordOrder    = (saved.wordOrder && saved.wordOrder.length === WORDS.length)
                  ? saved.wordOrder : WORDS.map((_,i) => i);
@@ -1138,11 +1139,27 @@ const AUDIO_FILES = new Set([
   'T','U','Ú','Ů','V','X','Y','Z','Ž',
 ]);
 
+/* ── Audio cache: přednahrajeme všechna písmena při startu hry ──
+   cloneNode() hraje z cache bez nového síťového požadavku         */
+const _audioCache = {};
+
+function preloadAudio() {
+  const letters = new Set(WORDS.flatMap(w => w.letters).filter(l => AUDIO_FILES.has(l)));
+  letters.forEach(letter => {
+    if (_audioCache[letter]) return;
+    const a = new Audio('pismena/' + encodeURIComponent(letter) + '.m4a');
+    a.preload = 'auto';
+    a.load();
+    _audioCache[letter] = a;
+  });
+}
+
 function speakLetter(letter) {
   if (AUDIO_FILES.has(letter)) {
-    const audio = new Audio('pismena/' + encodeURIComponent(letter) + '.m4a');
+    // Použij cache → cloneNode sdílí data bez nového downloadu
+    const cached = _audioCache[letter];
+    const audio  = cached ? cached.cloneNode() : new Audio('pismena/' + encodeURIComponent(letter) + '.m4a');
     audio.play().catch(() => {
-      // fallback to TTS if file fails to load/play
       speak(PHONEME[letter] ?? letter.toLowerCase(), 0.75, 1.15);
     });
   } else {
